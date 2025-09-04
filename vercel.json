@@ -1,0 +1,17 @@
+{
+  "crons": [
+    {
+      "path": "/api/cron/metrics-sync",
+      "schedule": "0 */6 * * *"
+    }
+  ],
+  "functions": {
+    "src/app/api/**/*.ts": {
+      "maxDuration": 60
+    }
+  },
+  "env": {
+    "CRON_SECRET_TOKEN": "@cron_secret_token",
+    "INTERNAL_API_SECRET": "@internal_api_secret"
+  }
+}
