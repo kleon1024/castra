@@ -51,6 +51,7 @@
 - Supabase and NextAuth config live in `src/lib/`—rotate keys on leaks and update example envs.
 
 ## UX Flow & Project Scope
+- Navigation IA (left nav): Overview (`/dashboard`), Ideas (`/ideas`), Projects (`/projects`), Assignments (`/assignments`), Bundles (`/bundles`), Packs (`/packs`), Publish (`/publish`), Analytics (`/analytics`), Settings (`/settings`).
 - Flow: Import Ideas → Bundles (copy/images) → Publish Assistant (packs) → Analytics — all scoped to the selected Project.
 - Project config: landing target required (external URL or LinkHub); GA4 preferred (fallback to system ID on LinkHub); Bitly token/domain optional.
 - UTM: `utm_source=<platform>`, `utm_medium=social`, `utm_campaign=<project>`, `utm_content=<pack>`; short links via Bitly at pack stage.

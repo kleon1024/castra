@@ -167,9 +167,10 @@ export default function PacksPage() {
 
   if (status === 'loading' || loading) {
     return (
-      <div className="container mx-auto p-6">
-        <div className="flex items-center justify-center h-64">
-          <div className="text-lg">Loading packs...</div>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/30 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading packs...</p>
         </div>
       </div>
     )
@@ -194,7 +195,8 @@ export default function PacksPage() {
   }
 
   return (
-    <div className="container mx-auto p-6">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/30">
+      <div className="container mx-auto p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-3xl font-bold">Channel Packs</h1>
       </div>
@@ -229,7 +231,7 @@ export default function PacksPage() {
       {/* Packs Grid */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {filteredPacks.map((pack) => (
-          <Card key={pack.id} className="h-fit">
+          <Card key={pack.id} className="castra-card h-fit">
             <CardHeader>
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">
@@ -345,6 +347,7 @@ export default function PacksPage() {
           </p>
         </div>
       )}
+      </div>
     </div>
   )
 }

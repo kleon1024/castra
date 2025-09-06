@@ -8,7 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Plus, ExternalLink, Lightbulb, Loader2, X } from 'lucide-react'
+import { Textarea } from '@/components/ui/textarea'
+import { Plus, ExternalLink, Lightbulb, Link as LinkIcon, FileText, Image as ImageIcon, Loader2, X } from 'lucide-react'
 import { formatDate, extractDomain } from '@/lib/utils'
 import { Alert } from '@/components/ui/alert'
 
@@ -50,10 +51,9 @@ export default function IdeasPage() {
     autoBuild: false,
     platforms: { twitter: true, pinterest: true, reddit: true }
   })
-  const [importForm, setImportForm] = useState({
-    url: '',
-    project_id: ''
-  })
+  const [importForm, setImportForm] = useState({ url: '', project_id: '' })
+  const [textForm, setTextForm] = useState({ text: '', project_id: '' })
+  const [imageForm, setImageForm] = useState({ image_url: '', caption: '', project_id: '' })
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -95,35 +95,56 @@ export default function IdeasPage() {
     }
   }
 
-  const handleImport = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const importUrl = async () => {
     if (!importForm.url || !importForm.project_id) return
-
     setImporting(true)
     try {
       const response = await fetch('/api/ingest/url', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(importForm)
       })
-
-      if (!response.ok) {
-        throw new Error('Failed to import idea')
-      }
-
+      if (!response.ok) throw new Error('导入失败')
       const data = await response.json()
       setIdeas(prev => [data.idea, ...prev])
       setImportForm({ url: '', project_id: '' })
-      setShowImportForm(false)
-      setNotice({ type: 'success', message: '导入成功' })
+      setNotice({ type: 'success', message: 'URL 导入成功' })
     } catch (error) {
-      console.error('Error importing idea:', error)
       setNotice({ type: 'error', message: '导入失败，请检查URL是否有效' })
-    } finally {
-      setImporting(false)
-    }
+    } finally { setImporting(false) }
+  }
+
+  const importText = async () => {
+    if (!textForm.text || !textForm.project_id) return
+    setImporting(true)
+    try {
+      const res = await fetch('/api/ingest/text', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: textForm.text, project_id: textForm.project_id })
+      })
+      if (!res.ok) throw new Error('导入失败')
+      const data = await res.json()
+      setIdeas(prev => [data.idea, ...prev])
+      setTextForm({ text: '', project_id: '' })
+      setNotice({ type: 'success', message: '文本导入成功' })
+    } catch { setNotice({ type: 'error', message: '文本导入失败' }) }
+    finally { setImporting(false) }
+  }
+
+  const importImage = async () => {
+    if (!imageForm.image_url || !imageForm.project_id) return
+    setImporting(true)
+    try {
+      const res = await fetch('/api/ingest/image', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(imageForm)
+      })
+      if (!res.ok) throw new Error('导入失败')
+      const data = await res.json()
+      setIdeas(prev => [data.idea, ...prev])
+      setImageForm({ image_url: '', caption: '', project_id: '' })
+      setNotice({ type: 'success', message: '图片导入成功' })
+    } catch { setNotice({ type: 'error', message: '图片导入失败' }) }
+    finally { setImporting(false) }
   }
 
   const handleGenerate = async (ideaId: string) => {
@@ -196,16 +217,26 @@ export default function IdeasPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-purple-50/30">
-      <div className="relative z-10 container mx-auto px-4 py-8">
-        <div className="flex items-center justify-between mb-8">
+      <div className="relative z-10 container mx-auto px-4 py-8 space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold">内容想法</h1>
-            <p className="text-gray-600 mt-2">导入和管理您的内容创意来源</p>
+            <div className="flex items-center gap-3 mb-2">
+              <div className="w-10 h-10 castra-gradient rounded-xl flex items-center justify-center">
+                <Lightbulb className="h-5 w-5 text-white" />
+              </div>
+              <h1 className="text-3xl font-bold castra-gradient-text">创意池 Ideas</h1>
+            </div>
+            <p className="text-gray-600">导入链接/文本/图片，卡片化管理你的创意来源</p>
           </div>
-          <Button onClick={() => setShowImportForm(true)}>
-            <Plus className="w-4 h-4 mr-2" />
-            导入新想法
-          </Button>
+          <Select value={importForm.project_id} onValueChange={(v) => { setImportForm(prev => ({ ...prev, project_id: v })); setTextForm(prev => ({ ...prev, project_id: v })); setImageForm(prev => ({ ...prev, project_id: v })) }}>
+            <SelectTrigger className="w-56 bg-white">
+              <SelectValue placeholder="选择默认项目" />
+            </SelectTrigger>
+            <SelectContent>
+              {projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}
+            </SelectContent>
+          </Select>
         </div>
 
       {notice && (
@@ -219,110 +250,83 @@ export default function IdeasPage() {
         </div>
       )}
 
-        {/* 导入表单：URL / Text / Image 三种类型 */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        {/* 导入表单：URL / Text / Image 三卡对齐 /dashboard 风格 */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* URL */}
-          <div className="castra-card p-6">
-            <h3 className="font-semibold mb-3">从链接导入</h3>
-            <input 
-              type="url"
-              value={importForm.url}
-              onChange={(e) => setImportForm(prev => ({ ...prev, url: e.target.value }))}
-              placeholder="https://example.com/article"
-              className="w-full px-3 py-2 border rounded-md mb-2"
-            />
-            <select 
-              value={importForm.project_id}
-              onChange={(e) => setImportForm(prev => ({ ...prev, project_id: e.target.value }))}
-              className="w-full px-3 py-2 border rounded-md mb-3"
-            >
-              <option value="">选择项目</option>
-              {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            <Button className="w-full" disabled={importing || !importForm.url || !importForm.project_id} onClick={(e) => handleImport(e as any)}>
-              {importing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />导入中...</> : '导入URL'}
-            </Button>
-          </div>
+          <Card className="castra-card">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center">
+                  <LinkIcon className="w-4 h-4" />
+                </div>
+                <CardTitle>从链接导入</CardTitle>
+              </div>
+              <CardDescription>粘贴任意网页或帖子链接</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Input placeholder="https://example.com/article" value={importForm.url} onChange={(e) => setImportForm(prev => ({ ...prev, url: e.target.value }))} />
+              <div className="flex gap-2">
+                <Select value={importForm.project_id} onValueChange={(v) => setImportForm(prev => ({ ...prev, project_id: v }))}>
+                  <SelectTrigger className="bg-white"><SelectValue placeholder="选择项目" /></SelectTrigger>
+                  <SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button className="flex-1" onClick={importUrl} disabled={!importForm.url || !importForm.project_id || importing}>
+                  {importing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />导入中</> : '导入'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Text */}
-          <div className="castra-card p-6">
-            <h3 className="font-semibold mb-3">从文本导入</h3>
-            <textarea 
-              placeholder="粘贴任意文本..."
-              className="w-full px-3 py-2 border rounded-md h-28 mb-2"
-              onChange={(e) => setImportForm(prev => ({ ...prev, text: (e.target as any).value })) as any}
-            />
-            <select 
-              defaultValue=""
-              onChange={(e) => setImportForm(prev => ({ ...prev, project_id: e.target.value }))}
-              className="w-full px-3 py-2 border rounded-md mb-3"
-            >
-              <option value="">选择项目</option>
-              {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            <Button 
-              className="w-full"
-              onClick={async () => {
-                if (!importForm.project_id || !('text' in importForm) || !(importForm as any).text) return
-                setImporting(true)
-                try {
-                  const res = await fetch('/api/ingest/text', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ text: (importForm as any).text, project_id: importForm.project_id })
-                  })
-                  if (!res.ok) throw new Error('导入失败')
-                  const data = await res.json()
-                  setIdeas(prev => [data.idea, ...prev])
-                  setNotice({ type: 'success', message: '文本导入成功' })
-                } catch (e) {
-                  setNotice({ type: 'error', message: '文本导入失败' })
-                } finally { setImporting(false) }
-              }}
-            >导入文本</Button>
-          </div>
+          <Card className="castra-card">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <CardTitle>从文本导入</CardTitle>
+              </div>
+              <CardDescription>粘贴文章摘要或灵感片段</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Textarea placeholder="粘贴任意文本..." value={textForm.text} onChange={(e) => setTextForm(prev => ({ ...prev, text: e.target.value }))} className="min-h-[90px]" />
+              <div className="flex gap-2">
+                <Select value={textForm.project_id} onValueChange={(v) => setTextForm(prev => ({ ...prev, project_id: v }))}>
+                  <SelectTrigger className="bg-white"><SelectValue placeholder="选择项目" /></SelectTrigger>
+                  <SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button className="flex-1" onClick={importText} disabled={!textForm.text || !textForm.project_id || importing}>
+                  {importing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />导入中</> : '导入'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Image */}
-          <div className="castra-card p-6">
-            <h3 className="font-semibold mb-3">从图片导入</h3>
-            <input 
-              type="url"
-              placeholder="图片URL（或后续支持上传）"
-              className="w-full px-3 py-2 border rounded-md mb-2"
-              onChange={(e) => setImportForm(prev => ({ ...prev, image_url: (e.target as any).value }))}
-            />
-            <input 
-              type="text"
-              placeholder="可选：说明/标题"
-              className="w-full px-3 py-2 border rounded-md mb-2"
-              onChange={(e) => setImportForm(prev => ({ ...prev, caption: (e.target as any).value }))}
-            />
-            <select 
-              defaultValue=""
-              onChange={(e) => setImportForm(prev => ({ ...prev, project_id: e.target.value }))}
-              className="w-full px-3 py-2 border rounded-md mb-3"
-            >
-              <option value="">选择项目</option>
-              {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-            <Button 
-              className="w-full"
-              onClick={async () => {
-                const f = importForm as any
-                if (!f.project_id || !f.image_url) return
-                setImporting(true)
-                try {
-                  const res = await fetch('/api/ingest/image', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ image_url: f.image_url, caption: f.caption || null, project_id: f.project_id })
-                  })
-                  if (!res.ok) throw new Error('导入失败')
-                  const data = await res.json()
-                  setIdeas(prev => [data.idea, ...prev])
-                  setNotice({ type: 'success', message: '图片导入成功' })
-                } catch (e) {
-                  setNotice({ type: 'error', message: '图片导入失败' })
-                } finally { setImporting(false) }
-              }}
-            >导入图片</Button>
-          </div>
+          <Card className="castra-card">
+            <CardHeader className="pb-2">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-green-100 text-green-600 flex items-center justify-center">
+                  <ImageIcon className="w-4 h-4" />
+                </div>
+                <CardTitle>从图片导入</CardTitle>
+              </div>
+              <CardDescription>粘贴图片地址（稍后支持上传）</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Input placeholder="https://.../image.png" value={imageForm.image_url} onChange={(e) => setImageForm(prev => ({ ...prev, image_url: e.target.value }))} />
+              <Input placeholder="可选：说明/标题" value={imageForm.caption} onChange={(e) => setImageForm(prev => ({ ...prev, caption: e.target.value }))} />
+              <div className="flex gap-2">
+                <Select value={imageForm.project_id} onValueChange={(v) => setImageForm(prev => ({ ...prev, project_id: v }))}>
+                  <SelectTrigger className="bg-white"><SelectValue placeholder="选择项目" /></SelectTrigger>
+                  <SelectContent>{projects.map(p => <SelectItem key={p.id} value={p.id}>{p.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Button className="flex-1" onClick={importImage} disabled={!imageForm.image_url || !imageForm.project_id || importing}>
+                  {importing ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />导入中</> : '导入'}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         {/* 配置生成面板 */}
@@ -433,22 +437,32 @@ export default function IdeasPage() {
             <div className="text-gray-600 mb-4">
               还没有导入任何想法，开始导入第一个内容想法
             </div>
-            <Button onClick={() => setShowImportForm(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              导入想法
-            </Button>
+            <div className="flex items-center justify-center gap-3">
+              <Button className="castra-button-primary">从链接导入</Button>
+              <Button variant="outline">从文本导入</Button>
+              <Button variant="outline">从图片导入</Button>
+            </div>
           </div>
         ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {ideas.map((idea) => (
-            <div key={idea.id} className="castra-card overflow-hidden">
-              {idea.meta_json?.image && (
+            <div key={idea.id} className="relative castra-card overflow-hidden group">
+              {idea.meta_json?.embed_html ? (
+                <div className="w-full aspect-video bg-black/5" dangerouslySetInnerHTML={{ __html: idea.meta_json.embed_html }} />
+              ) : idea.meta_json?.image ? (
                 <img 
                   src={idea.meta_json.image} 
                   alt={idea.title}
                   className="w-full h-48 object-cover"
                 />
-              )}
+              ) : null}
+              {/* Hover actions */}
+              <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex gap-2">
+                  <Button size="sm" variant="outline" onClick={() => handleGenerate(idea.id)}>分派/生成</Button>
+                  <Button size="sm" variant="outline" onClick={() => router.push('/assignments')}>去分派</Button>
+                </div>
+              </div>
               <div className="p-6">
                 <div className="flex items-start justify-between mb-3">
                   <h3 className="text-lg font-semibold line-clamp-2">{idea.title}</h3>

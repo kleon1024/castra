@@ -7,7 +7,7 @@ import { Providers } from '../components/providers'
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'Pipeline - Content Marketing Platform',
+  title: 'Castra - Content Marketing Platform',
   description: 'AI-powered content generation and multi-platform publishing',
 }
 

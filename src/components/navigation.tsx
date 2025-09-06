@@ -25,13 +25,15 @@ function Navigation({ onMobileClose }: { onMobileClose?: () => void }) {
   const { data: session } = useSession()
 
   const navigation = [
-    { name: '仪表盘', href: '/dashboard', icon: LayoutDashboard },
-    { name: '项目管理', href: '/projects', icon: FolderOpen },
-    { name: '内容导入', href: '/ideas', icon: Download },
-    { name: 'Bundle管理', href: '/bundles', icon: Package },
-    { name: '发布助手', href: '/publish', icon: Share2 },
-    { name: '数据分析', href: '/analytics', icon: BarChart3 },
-    { name: '设置', href: '/settings', icon: Settings },
+    { name: 'Overview', href: '/dashboard', icon: LayoutDashboard },
+    { name: 'Ideas', href: '/ideas', icon: Download },
+    { name: 'Projects', href: '/projects', icon: FolderOpen },
+    { name: 'Assignments', href: '/assignments', icon: Package },
+    { name: 'Bundles', href: '/bundles', icon: Package },
+    { name: 'Packs', href: '/packs', icon: Package },
+    { name: 'Publish', href: '/publish', icon: Share2 },
+    { name: 'Analytics', href: '/analytics', icon: BarChart3 },
+    { name: 'Settings', href: '/settings', icon: Settings },
   ]
 
   const handleSignOut = () => {
@@ -165,6 +167,9 @@ function MobileHeader({ onMenuClick }: { onMenuClick: () => void }) {
 
 export function MainLayout({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession()
+  const pathname = usePathname()
+  const isLanding = pathname === '/'
+  const isAuth = pathname?.startsWith('/auth')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   
   if (status === 'loading') {
@@ -175,7 +180,7 @@ export function MainLayout({ children }: { children: React.ReactNode }) {
     )
   }
   
-  if (!session) {
+  if (!session || isLanding || isAuth) {
     return (
       <div className="min-h-screen">
         {children}
